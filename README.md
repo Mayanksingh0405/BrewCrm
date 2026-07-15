@@ -1,33 +1,67 @@
 # BrewCRM: AI-Native Mini CRM
 
-An AI-native CRM built for the **Xeno Engineering Take-Home Assignment**. 
-BrewCRM is designed for a fictional specialty coffee chain ("Roast & Co.") to help marketers intelligently reach their shoppers through personalized, data-driven campaigns via a chat-first experience.
+An AI-native CRM designed for a fictional specialty coffee chain ("Roast & Co.") to help marketers intelligently reach their shoppers through personalized, data-driven campaigns via a chat-first experience.
 
 ## 🔗 Live Demo
-[brewcrm.your-domain.com](https://coffeebrewcrm.netlify.app/) · 
-## 🎯 The Challenge & Approach
+[brewcrm.your-domain.com](https://coffeebrewcrm.netlify.app/)
 
-The assignment required building a system to ingest data, segment shoppers, send personalized communications, and track performance using a stubbed channel service—all while being deeply "AI-native."
+## 🚀 How to Clone & Run Locally
 
-Instead of bolting an AI chatbot onto a traditional SaaS interface, **BrewCRM is built as a true AI agent (Co-pilot).** The marketer describes their intent in natural language (e.g., *"Send a WhatsApp thank you message to my top 5 most loyal customers"*), and the AI autonomously handles the data querying, segmentation, copywriting, reach estimation, and campaign launch.
+### Prerequisites
+- Node.js (v20+)
+- Docker (for PostgreSQL and Redis via docker-compose)
+- Git
 
-## ✨ Features
+### 1. Clone the Repository
+```bash
+git clone https://github.com/Mayanksingh0405/BrewCrm.git
+cd BrewCrm
+```
 
-1. **Data Ingestion & Modeling**
-   - Pre-seeded with 500 realistic customers and their purchase histories (orders, total spent, last order dates, preferred channels).
-2. **AI-Native Segmentation**
-   - The AI uses a `build_segment` tool to dynamically carve out audiences based on behavior (e.g., `totalOrders >= 5`, `daysSinceLastOrder <= 30`).
-3. **Personalized Communications**
-   - The AI drafts channel-specific copy (WhatsApp, Email, SMS) using template variables (`{{customer.name}}`, `{{customer.totalSpent}}`).
-   - The backend personalizes the template for each recipient at launch time.
-4. **Channel Service & Asynchronous Callbacks (The Loop)**
-   - **Crucial Requirement:** A completely standalone microservice (`channel-stub`) simulates the messaging network.
-   - The CRM enqueues BullMQ jobs to send messages to the stub.
-   - The stub asynchronously processes deliveries with realistic delays and randomly simulates engagement outcomes.
-   - The stub fires webhooks back to the CRM's `/receipts` API (Delivered, Opened, Clicked, Ordered, Failed).
-5. **Performance Insights**
-   - The CRM ingests receipt callbacks and updates campaign analytics in real-time.
-   - The frontend visualizes this data as a live conversion funnel.
+### 2. Install Dependencies
+```bash
+npm install
+```
+
+### 3. Environment Setup
+Copy the example environment file and fill in your API keys (e.g. Gemini, Anthropic, or OpenRouter) and Upstash Redis URL (or use a local Redis instance).
+```bash
+cp .env.example .env
+```
+
+### 4. Start Infrastructure (Docker)
+Start PostgreSQL (and other services) using Docker Compose:
+```bash
+npm run docker:up
+# or
+docker-compose up -d
+```
+
+### 5. Seed the Database
+Seed the PostgreSQL database with mock customer data:
+```bash
+npm run seed
+```
+
+### 6. Start the Applications
+Open separate terminal tabs and start each service:
+
+**Start the CRM API:**
+```bash
+npm run dev:crm
+```
+
+**Start the Channel Stub:**
+```bash
+npm run dev:channel
+```
+
+**Start the Web Frontend:**
+```bash
+npm run dev -w web
+```
+
+The web app will be available at [http://localhost:3002](http://localhost:3002).
 
 ## 🛠️ Tech Stack
 
@@ -51,56 +85,23 @@ Instead of bolting an AI chatbot onto a traditional SaaS interface, **BrewCRM is
 **Infrastructure:**
 - Docker & docker-compose
 
-## 🚀 How to Run Locally
+## ✨ Features
 
-### Prerequisites
-- Node.js (v20+)
-- Docker (for PostgreSQL and Redis via docker-compose)
-
-### 1. Install Dependencies
-```bash
-npm install
-```
-
-### 2. Environment Setup
-Copy the example environment file and fill in your API keys (e.g. Gemini, Anthropic, or OpenRouter) and Upstash Redis URL (or use a local Redis instance).
-```bash
-cp .env.example .env
-```
-
-### 3. Start Infrastructure (Docker)
-Start PostgreSQL (and other services) using Docker Compose:
-```bash
-npm run docker:up
-# or
-docker-compose up -d
-```
-
-### 4. Seed the Database
-Seed the PostgreSQL database with mock customer data:
-```bash
-npm run seed
-```
-
-### 5. Start the Applications
-Open separate terminal tabs and start each service:
-
-**Start the CRM API:**
-```bash
-npm run dev:crm
-```
-
-**Start the Channel Stub:**
-```bash
-npm run dev:channel
-```
-
-**Start the Web Frontend:**
-```bash
-npm run dev -w web
-```
-
-The web app will be available at [http://localhost:3002](http://localhost:3002).
+1. **Data Ingestion & Modeling**
+   - Pre-seeded with 500 realistic customers and their purchase histories (orders, total spent, last order dates, preferred channels).
+2. **AI-Native Segmentation**
+   - The AI uses a `build_segment` tool to dynamically carve out audiences based on behavior (e.g., `totalOrders >= 5`, `daysSinceLastOrder <= 30`).
+3. **Personalized Communications**
+   - The AI drafts channel-specific copy (WhatsApp, Email, SMS) using template variables (`{{customer.name}}`, `{{customer.totalSpent}}`).
+   - The backend personalizes the template for each recipient at launch time.
+4. **Channel Service & Asynchronous Callbacks (The Loop)**
+   - **Crucial Requirement:** A completely standalone microservice (`channel-stub`) simulates the messaging network.
+   - The CRM enqueues BullMQ jobs to send messages to the stub.
+   - The stub asynchronously processes deliveries with realistic delays and randomly simulates engagement outcomes.
+   - The stub fires webhooks back to the CRM's `/receipts` API (Delivered, Opened, Clicked, Ordered, Failed).
+5. **Performance Insights**
+   - The CRM ingests receipt callbacks and updates campaign analytics in real-time.
+   - The frontend visualizes this data as a live conversion funnel.
 
 ## 🏗️ Technical Architecture
 
@@ -132,9 +133,3 @@ The AI Co-pilot doesn't just generate text; it acts as an orchestration layer ov
 - **Queue Separation**: Both the CRM and the Channel Stub have their own isolated BullMQ queues. This ensures that if the channel provider experiences latency or goes down, the CRM's outbound queue safely buffers the outgoing messages.
 - **Callback Retries**: The `channel-stub` implements exponential backoff when hitting the CRM's receipt API to ensure no analytics events are lost due to transient network failures.
 - **AI Rate Limiting**: The system limits sample sizes sent to the LLM context window to prevent token overflow while maintaining accurate segmentation via backend SQL execution.
-
-## 🚫 Conscious Scope Decisions
-- No auth/login — out of scope for a demo CRM
-- No multi-tenancy — single brand (Roast & Co.) by design
-- No real messaging provider — channel stub models the full async lifecycle
-- No mobile responsive design — marketers use desktop
